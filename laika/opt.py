@@ -152,7 +152,7 @@ def pr_residual(measurements: list[GNSSMeasurement], posfix_functions=None, sign
       else:
         if not no_nans:
           vals.append(np.nan)
-          gradients.append(np.nan)
+          gradients.append([np.nan]*5)
         continue
 
       val, *gradient = posfix_functions[meas.constellation_id](*inp, pr, zero_theta, *sat_pos)
@@ -174,7 +174,7 @@ def prr_residual(measurements: list[GNSSMeasurement], est_pos, velfix_function=N
       if signal not in meas.observables or not np.isfinite(meas.observables[signal]):
         if not no_nans:
           vals.append(np.nan)
-          gradients.append(np.nan)
+          gradients.append([np.nan]*4)
         continue
 
       sat_pos = meas.sat_pos_final if meas.corrected else meas.sat_pos
