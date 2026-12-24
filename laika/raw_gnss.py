@@ -313,6 +313,20 @@ def read_raw_ublox(report) -> list[GNSSMeasurement]:
   return measurements
 
 
+def get_doppler_wavelength(constellation_id, sv_id, signal):
+  if constellation_id == ConstellationId.GPS:
+    freqs = {'D1C': constants.GPS_L1, 'D2C': constants.GPS_L2, 'D5C': constants.GPS_L5}
+  elif constellation_id == ConstellationId.GLONASS:
+    channel = constants.GLONASS_CHANNELS.get(f'R{sv_id:02d}')
+    if channel is None:
+      return np.nan
+    freqs = {'D1C': constants.GLONASS_L1 + channel * constants.GLONASS_L1_DELTA,
+             'D2C': constants.GLONASS_L2 + channel * constants.GLONASS_L2_DELTA}
+  else:
+    freqs = {}
+  return constants.SPEED_OF_LIGHT / freqs[signal] if signal in freqs else np.nan
+
+
 def read_rinex_obs(obsdata) -> list[list[GNSSMeasurement]]:
   measurements: list[list[GNSSMeasurement]] = []
   obsdata_keys = list(obsdata.data.keys())
@@ -326,15 +340,18 @@ def read_rinex_obs(obsdata) -> list[list[GNSSMeasurement]]:
     for sat_str in obsdata_keys:
       if np.isnan(obsdata.data[sat_str]['C1'][i]):
         continue
+      constellation_id, sv_id = get_constellation_and_sv_id(int(sat_str))
       observables, observables_std = {}, {}
       for obs in obsdata.data[sat_str]:
         if obs == 'Epochs':
           continue
         rinex3_obs_key = rinex3_obs_from_rinex2_obs(obs)
         observables[rinex3_obs_key] = obsdata.data[sat_str][obs][i]
+        if obs[0] == 'D':
+          # RINEX has the doppler shift in Hz, laika uses the pseudorange rate in m/s
+          observables[rinex3_obs_key] *= -get_doppler_wavelength(constellation_id, sv_id, rinex3_obs_key)
         observables_std[rinex3_obs_key] = 1.
 
-      constellation_id, sv_id = get_constellation_and_sv_id(int(sat_str))
       measurements[-1].append(GNSSMeasurement(constellation_id, sv_id,
                                               recv_time.week, recv_time.tow,
                                               observables, observables_std))
