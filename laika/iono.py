@@ -2,12 +2,17 @@ import datetime as dt
 import numpy as np
 import re
 from math import cos, sin, pi, floor
-from .constants import SECS_IN_MIN, SECS_IN_HR, EARTH_RADIUS
+from .constants import SECS_IN_MIN, SECS_IN_HR
 from .lib.coordinates import LocalCoord
 from .gps_time import GPSTime
 
 # Altitude of Ionospheric-pierce-point
 IPP_ALT = 6821000
+
+# Modified single-layer model mapping function (Schaer)
+MSLM_EARTH_RADIUS = 6371000
+MSLM_HEIGHT = 506700
+MSLM_ALPHA = 0.9782
 
 def get_alpha_beta(rcv_pos, el):
     geocentric_alt = np.linalg.norm(rcv_pos)
@@ -17,10 +22,9 @@ def get_alpha_beta(rcv_pos, el):
     return alpha, beta
 
 def get_slant_delay(rcv_pos, az, el, sat_pos, time, freq, vertical_delay):
-    alpha, beta = get_alpha_beta(rcv_pos, el)
-    slant_delay = vertical_delay * ((1 - ((EARTH_RADIUS * np.sin(beta)) /
-                                          (EARTH_RADIUS + 3.5e5))**2)**(-0.5))
-    return slant_delay
+    # Modified single-layer model mapping function, which the CODE maps are made with
+    sin_z_ipp = MSLM_EARTH_RADIUS / (MSLM_EARTH_RADIUS + MSLM_HEIGHT) * np.sin(MSLM_ALPHA * (np.pi/2 - el))
+    return vertical_delay / np.sqrt(1 - sin_z_ipp**2)
 
 def closest_in_list(lst, val, num=2):
   """
@@ -111,21 +115,12 @@ class IonexMap:
   def valid(self, time):
     return abs(time - self.epoch) <= self.max_time_diff
 
-  @staticmethod
-  def find_nearest(lst, val):
-    return (np.abs(lst - val)).argmin()
-
   def get_TEC(self, pos, time):
     """
         Returns TEC in a position `pos`  of ionosphere
         :param pos: (lat, lon) [deg, deg]
         :return:
         """
-    if pos[0] in self.lats and pos[1] in self.lons:
-      lat = self.find_nearest(self.lats, pos[0])
-      lon = self.find_nearest(self.lons, pos[1])
-      E = self.grid_TEC1[lat][lon] + self.grid_TEC2[lat][lon]
-      return E
     lat_idxs = closest_in_list(self.lats, pos[0])
     lon_idxs = closest_in_list(self.lons, pos[1])
     lat0, lat1 = self.lats[lat_idxs[0]], self.lats[lat_idxs[1]]
@@ -151,7 +146,8 @@ class IonexMap:
     gamma = np.pi - alpha - beta
     geocentric_alt = np.linalg.norm(rcv_pos)
     ipp_dist = geocentric_alt*np.sin(gamma)/np.sin(beta)
-    ipp_ned = conv.ecef2ned(sat_pos)*(ipp_dist)/np.linalg.norm(sat_pos)
+    sat_ned = conv.ecef2ned(sat_pos)
+    ipp_ned = sat_ned*ipp_dist/np.linalg.norm(sat_ned)
     ipp_geo = conv.ned2geodetic(ipp_ned)
     factor = 40.30E16 / (freq**2) * 10**(self.exp)
     vertical_delay = self.get_TEC(ipp_geo, time) * factor
