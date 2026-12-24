@@ -332,7 +332,7 @@ class AstroDog:
     if el < 0.2:
       return None
     if self.dgps and not no_dgps:
-      return self._get_delay_dgps(prn, rcv_pos, time)
+      return self._get_delay_dgps(prn, rcv_pos, time, signal)
 
     ionex = self.get_ionex(time) if not self.default_delays else None
     if not freq and ionex is not None:
@@ -350,11 +350,11 @@ class AstroDog:
     code_bias = dcb.get_delay(signal) if dcb is not None else 0.
     return iono_delay + trop_delay + code_bias
 
-  def _get_delay_dgps(self, prn, rcv_pos, time):
+  def _get_delay_dgps(self, prn, rcv_pos, time, signal):
     dgps_corrections = self.get_dgps_corrections(time, rcv_pos)
     if dgps_corrections is None:
       return None
-    return dgps_corrections.get_delay(prn, time)
+    return dgps_corrections.get_delay(prn, time, signal)
 
   def _get_latest_valid_data(self, data, latest_data, download_data_func, time, skip_download=False, recv_pos=None):
     def is_valid(latest_data):

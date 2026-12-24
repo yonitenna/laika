@@ -151,7 +151,7 @@ class DGPSDelay:
   def get_delay(self, prn, time, signal='C1C'):
     time_index = int((time - self.delays_t[0])/30)
     assert abs(self.delays_t[time_index] - time) < 30
-    if prn in self.delays[signal] and np.isfinite(self.delays[signal][prn][time_index]):
+    if prn in self.delays.get(signal, {}) and np.isfinite(self.delays[signal][prn][time_index]):
       return self.delays[signal][prn][time_index]
     return None
 
