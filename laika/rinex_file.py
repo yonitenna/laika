@@ -200,7 +200,7 @@ class RINEXFile:
       epochs[i] = np.datetime64(epoch)
       sat_map = np.ones(len(sats)) * -1
       for n, sat in enumerate(sats):
-        if sat[0] == 'G':
+        if sat[0] in 'G ':  # a blank satellite system means GPS
           sat_map[n] = int(sat[1:]) - 1
         if sat[0] == 'R':
           sat_map[n] = int(sat[1:]) - 1 + 64
