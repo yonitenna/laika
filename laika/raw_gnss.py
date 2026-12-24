@@ -88,6 +88,8 @@ class GNSSMeasurement:
     if sat_info is None:
       return False
     self.sat_pos, self.sat_vel, self.sat_clock_err, _, self.sat_ephemeris = sat_info
+    # sat_time is on the satellite's clock, so correct the position for the clock error
+    self.sat_pos = self.sat_pos - self.sat_vel*self.sat_clock_err
     self.processed = True
     return True
 
