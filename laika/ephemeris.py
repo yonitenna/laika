@@ -336,7 +336,7 @@ def read_prn_data(data, prn, deg=16, deg_t=1):
     measurements = np_data_prn[i:i + deg + 1, 1:5]
 
     times = (measurements[:, 0] - epoch).astype(float)
-    if not (np.diff(times) != 900).any() and not (np.diff(times) != 300).any():
+    if (np.diff(times) != 900).any() and (np.diff(times) != 300).any():
       continue
 
     poly_data = {}

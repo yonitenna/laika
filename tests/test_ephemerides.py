@@ -89,6 +89,15 @@ class TestAstroDog(unittest.TestCase):
           np.testing.assert_allclose(clock_err, clock_bias + clock_rate * (time - t0), rtol=0, atol=1e-10)
           np.testing.assert_allclose(clock_rate_err, clock_rate, rtol=0, atol=1e-14)
 
+  def test_read_prn_data_gap(self):
+    prn = 'G01'
+    t0 = GPSTime(2177, 172800.0)
+    data = {prn: [[(EphemerisType.FINAL_ORBIT, t0, "filename"), t0 + t, 1e7 + t, 2e7, 3e6, 1e-4]
+                  for t in range(0, 6*3600, 300) if not 9000 < t < 12600]}
+    epochs = [eph.epoch - t0 for eph in read_prn_data(data, prn)]
+    # No polynomials that are fitted across the gap
+    self.assertEqual(epochs, [*range(2400, 6601, 300), *range(15000, 18901, 300)])
+
 
 if __name__ == "__main__":
   unittest.main()
