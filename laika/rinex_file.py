@@ -146,7 +146,7 @@ class RINEXFile:
     if flag > 1:  # event flag: nsats is number of records
       for i in range(n_sats):
         f.readline()
-      return None
+      return self._read_epoch_header(f)
 
     sats = []
     for i in range(n_sats):
